@@ -91,5 +91,13 @@
             گزارش تنوع‌های وصل نشده
         </x-filament::button>
 
+        <x-filament::button
+            tag="a"
+            href="{{ route('variations.merge-download') }}"
+            color="success"
+            size="md">
+            دانلود گزارش مرج ترندیول
+        </x-filament::button>
+
     </div>
 </x-filament-panels::page>

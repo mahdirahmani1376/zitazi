@@ -70,6 +70,9 @@ class SeedVariationsForTrendyolAction
             $logVariationForTorobChange = false;
             $originalPrice = false;
             $lowestPossiblePrice = null;
+            $trendyol_product_group_id = data_get($response,'response_data.result.productGroupId');
+            $trendyol_product_id = data_get($response,'response_data.result.id');
+
 
             if (strtolower(data_get($response, 'response_data.result.merchantListing.winnerVariant.price.currency')) !== 'try') {
                 UnsupportedCurrencyException::throwException();
@@ -134,6 +137,8 @@ class SeedVariationsForTrendyolAction
                     'status' => Variation::AVAILABLE,
                     'base_source' => $product->base_source,
                     'updated_at' => now()->toDateTimeString(),
+                    'trendyol_product_group_id' => $trendyol_product_group_id,
+                    'trendyol_product_id' => $trendyol_product_id,
                 ]);
 
                 if ($logVariationForTorobChange) {
