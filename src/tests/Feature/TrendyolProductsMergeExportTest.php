@@ -6,38 +6,70 @@ use App\Exports\TrendyolProductsMergeExport;
 use App\Jobs\GenerateTrendyolProductsMergeExportJob;
 use App\Models\Product;
 use App\Models\User;
-use App\Models\Variation;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TrendyolProductsMergeExportTest extends TestCase
 {
+    public function test_export_returns_only_duplicate_trendyol_product_groups(): void
+    {
+        Product::factory()->create([
+            'trendyol_product_group_id' => 'group-a',
+            'trendyol_source' => 'https://www.trendyol.com/product-a',
+            'own_id' => '1001',
+        ]);
+
+        Product::factory()->create([
+            'trendyol_product_group_id' => 'group-a',
+            'trendyol_source' => 'https://www.trendyol.com/product-b',
+            'own_id' => '1002',
+        ]);
+
+        Product::factory()->create([
+            'trendyol_product_group_id' => 'group-b',
+            'trendyol_source' => 'https://www.trendyol.com/product-c',
+            'own_id' => '1003',
+        ]);
+
+        // Solo product in its group — should NOT appear
+        Product::factory()->create([
+            'trendyol_product_group_id' => 'group-c',
+            'trendyol_source' => 'https://www.trendyol.com/product-d',
+            'own_id' => '1004',
+        ]);
+
+        $export = new TrendyolProductsMergeExport;
+        $rows = $export->collection();
+
+        $this->assertCount(1, $rows);
+
+        $group = $rows->first();
+        $this->assertSame('group-a', $group->trendyol_product_group_id);
+        $this->assertEquals(2, $group->total);
+    }
+
     public function test_export_headings_match_the_mapped_row_keys(): void
     {
+        Product::factory()->create([
+            'trendyol_product_group_id' => 'group-x',
+            'trendyol_source' => 'https://www.trendyol.com/product-x',
+            'own_id' => '2001',
+        ]);
+
+        Product::factory()->create([
+            'trendyol_product_group_id' => 'group-x',
+            'trendyol_source' => 'https://www.trendyol.com/product-y',
+            'own_id' => '2002',
+        ]);
+
         $export = new TrendyolProductsMergeExport;
-
-        $product = Product::factory()->create([
-            'base_source' => Product::ZITAZI,
-            'product_name' => 'Zitazi Product',
-            'own_id' => '9001',
-            'brand' => 'Brand',
-            'promotion' => '10',
-        ]);
-
-        $variation = Variation::query()->create([
-            'product_id' => $product->id,
-            'base_source' => Product::ZITAZI,
-            'source' => Product::SOURCE_TRENDYOL,
-            'url' => 'https://www.trendyol.com/brand/product-p-123456',
-            'own_id' => '5001',
-        ]);
-
-        $mapped = $export->map($variation->load('product'));
+        $row = $export->collection()->first();
+        $mapped = $export->map($row);
 
         $this->assertCount(count($export->headings()), $mapped);
-        $this->assertSame('123456', $mapped['trendyol_product_id']);
-        $this->assertSame('Zitazi Product', $mapped['product_name']);
+        $this->assertSame('group-x', $mapped['trendyol_product_group_id']);
+        $this->assertSame(2, $mapped['total']);
     }
 
     public function test_download_route_queues_the_export_job(): void

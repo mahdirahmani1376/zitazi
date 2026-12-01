@@ -85,7 +85,7 @@ Route::get('/product-download', function () {
 })->name('products.download');
 
 Route::get('/tr-merge-download', function () {
-    $reportFileName = 'tr_merge_variations_'.now()->format('YmdHis').'.xlsx';
+    $reportFileName = 'merge_tr_products_'.now()->format('Y_m_d_h_i_s').'.xlsx';
 
     GenerateTrendyolProductsMergeExportJob::dispatch(auth()->id(), $reportFileName);
 

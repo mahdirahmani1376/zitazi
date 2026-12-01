@@ -3,78 +3,48 @@
 namespace App\Exports;
 
 use App\Models\Product;
-use App\Models\Variation;
-use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
-use Maatwebsite\Excel\Concerns\FromQuery;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
-class TrendyolProductsMergeExport implements FromQuery, WithHeadings, WithMapping
+class TrendyolProductsMergeExport implements FromCollection, WithHeadings, WithMapping
 {
-    public function query(): EloquentBuilder
+    public function collection(): Collection
     {
-
-
-        return Variation::with('product')
-            ->where('source', '=', Product::SOURCE_TRENDYOL)
-            ->orderBy('product_id');
+        return Product::query()
+            ->select([
+                DB::raw('count(own_id) as total'),
+                'trendyol_product_group_id',
+                DB::raw('group_concat(own_id) as woocommerce_ids'),
+            ])
+            ->whereNotNull('trendyol_product_group_id')
+            ->where(function ($query) {
+                $query->whereNotNull('trendyol_source')
+                    ->orWhereRaw("trim(trendyol_source) != ''");
+            })
+            ->groupBy('trendyol_product_group_id')
+            ->having('total', '>', 1)
+            ->orderBy('total', 'desc')
+            ->get();
     }
 
     public function headings(): array
     {
         return [
-            'شناسه گروه ترندیول',
-            'شناسه محصول ترندیول',
-            'شناسه تنوع ترندیول',
-            'شناسه محصول زیتازی',
-            'شناسه تنوع در وب سرویس',
-            'شناسه محصول در وب سرویس',
-            'مرجع',
-            'نام محصول',
-            'شناسه تنوع زیتازی',
-            'شناسه تنوع ترندیول',
-            'قیمت',
-            'قیمت ریالی',
-            'لینک تنوع',
-            'موجودی',
-            'سایز',
-            'رنگ',
-            'برند',
-            'منبع',
-            'زمان آپدیت',
-            'وضعیت',
-            'promotion',
-            'غیرفعال',
+            'trendyol_product_group_id',
+            'total',
+            'woocommerce_ids',
         ];
     }
 
     public function map($row): array
     {
-        /** @var Variation $row */
         return [
             'trendyol_product_group_id' => $row->trendyol_product_group_id,
-            'trendyol_product_id' => $row->trendyol_product_id,
-            'barcode' => $row->barcode,
-            'zitazi_product_id' => $row->product?->own_id,
-            'id' => $row->id,
-            'product_id' => $row->product_id,
-            'base_source' => $row->base_source,
-            'product_name' => $row->product?->product_name,
-            'zitazi_variation_id' => $row->own_id,
-            'sku' => $row->sku,
-            'price' => $row->price,
-            'rial_price' => $row->rial_price,
-            'url' => $row->url,
-            'stock' => $row->stock,
-            'size' => $row->size,
-            'color' => $row->color,
-            'brand' => $row->product?->brand,
-            'source' => $row->source,
-            'updated_at' => $row->updated_at?->toDateTimestring(),
-            'status' => $row->status,
-            'promotion' => $row->product?->promotion,
-            'is_deleted' => $row->is_deleted,
+            'total' => $row->total,
+            'woocommerce_ids' => $row->woocommerce_ids,
         ];
     }
-
 }
