@@ -104,11 +104,6 @@ Route::get('/tr-merge-download/{reportFileName}', function (string $reportFileNa
     $reportPath = "exports/trendyol-merge/{$reportFileName}";
 
     abort_unless(
-        preg_match('/^tr_merge_variations_\d{14}\.xlsx$/', $reportFileName) === 1,
-        404
-    );
-
-    abort_unless(
         Storage::disk('local')->exists($reportPath),
         404
     );
