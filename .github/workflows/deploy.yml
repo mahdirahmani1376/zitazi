@@ -131,7 +131,18 @@ jobs:
 
             echo "Validating nginx configuration..."
             docker compose exec -T nginx nginx -t
-            
+
+            echo "Waiting for php-fpm to be healthy..."
+            for i in $(seq 1 30); do
+              status=$(docker inspect -f '{{.State.Health.Status}}' zitazi-php 2>/dev/null || echo unknown)
+              if [ "$status" = "healthy" ]; then
+                echo "php-fpm is healthy"
+                break
+              fi
+              echo "php-fpm status: $status (attempt $i/30)"
+              sleep 2
+            done
+
             echo "Reloading nginx..."
             docker compose exec -T nginx nginx -s reload
             
