@@ -52,7 +52,7 @@ class SeedVariationsForDecathlonAction
                 );
 
                 $rivalMinPrice = $product->rival_min_price;
-                if ($rivalMinPrice) {
+                if ($rivalMinPrice && $product->belongsToTorob()) {
                     $lowestPossiblePrice = Currency::convertToRial(
                         $price,
                         1.30
