@@ -120,6 +120,14 @@ class SeedVariationsForTrendyolAction
                     }
                 }
 
+                if ($product->min_price && $rialPrice < $product->min_price) {
+                    LogManager::logProduct($product, 'product hits min price', [
+                        'min_price' => $product->min_price,
+                        'recommenced_price' => $rialPrice,
+                    ]);
+                    $rialPrice = $product->min_price;
+                }
+
                 $variation = Variation::updateOrCreate([
                     'item_number' => $item['itemNumber'],
                 ], [

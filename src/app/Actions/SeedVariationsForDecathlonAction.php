@@ -106,6 +106,15 @@ class SeedVariationsForDecathlonAction
                 return;
             }
 
+
+            if ($product->min_price && $rialPrice < $product->min_price) {
+                LogManager::logProduct($product, 'product hits min price', [
+                    'min_price' => $product->min_price,
+                    'recommenced_price' => $rialPrice,
+                ]);
+                $rialPrice = $product->min_price;
+            }
+
             $createData = [
                 'product_id' => $product->id,
                 'price' => $price,
