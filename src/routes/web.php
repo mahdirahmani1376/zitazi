@@ -14,7 +14,6 @@ use App\Exports\UnAvailableVariationExport;
 use App\Exports\VariationExport;
 use App\Imports\ImportVariationsAction;
 use App\Jobs\GenerateImportReportJob;
-use App\Jobs\GenerateTrendyolProductsMergeExportJob;
 use App\Jobs\NotifyUserOfCompletedExportJob;
 use App\Jobs\SeedJob;
 use App\Jobs\SeedVariationsForProductJob;
@@ -83,38 +82,6 @@ Route::get('/product-download', function () {
 
     return Excel::download(new ProductExport, "products_{$now}.xlsx");
 })->name('products.download');
-
-Route::get('/tr-merge-download', function () {
-    $reportFileName = 'merge_tr_products_'.now()->format('Y_m_d_h_i_s').'.xlsx';
-
-    GenerateTrendyolProductsMergeExportJob::dispatch(auth()->id(), $reportFileName);
-
-    Notification::make()
-        ->title('گزارش مرج ترندیول در حال آماده‌سازی است')
-        ->body('پس از آماده شدن فایل، از طریق اعلان‌ها قابل دانلود خواهد بود.')
-        ->success()
-        ->sendToDatabase(auth()->user());
-
-    return back();
-})
-    ->middleware('auth')
-    ->name('variations.merge-download');
-
-Route::get('/tr-merge-download/{reportFileName}', function (string $reportFileName) {
-    $reportPath = "exports/trendyol-merge/{$reportFileName}";
-
-    abort_unless(
-        Storage::disk('local')->exists($reportPath),
-        404
-    );
-
-    return Storage::disk('local')->download(
-        $reportPath,
-        $reportFileName
-    );
-})
-    ->middleware('auth')
-    ->name('variations.merge-download-file');
 
 Route::get('products', function () {
     return view('product');

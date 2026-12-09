@@ -11,6 +11,8 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class TrendyolProductsMergeExport implements FromCollection, WithHeadings, WithMapping
 {
+    public function __construct(private readonly ?string $baseSource = null) {}
+
     public function collection(): Collection
     {
         return Product::query()
@@ -20,6 +22,7 @@ class TrendyolProductsMergeExport implements FromCollection, WithHeadings, WithM
                 DB::raw('group_concat(own_id) as woocommerce_ids'),
             ])
             ->whereNotNull('trendyol_product_group_id')
+            ->when($this->baseSource !== null, fn ($query) => $query->where('base_source', $this->baseSource))
             ->where(function ($query) {
                 $query->whereNotNull('trendyol_source')
                     ->orWhereRaw("trim(trendyol_source) != ''");
