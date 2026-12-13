@@ -142,6 +142,21 @@ class ProductSeeder extends Seeder
                     'owner' => data_get($value, 'Owner'),
                     'product_name' => data_get($value, 'Name'),
                     'base_source' => Product::SATRE,
+
+                    'min_price' => $minPrice,
+                    'trendyol_source' => data_get($value, 'Trendyol-link'),
+                    'decathlon_url' => data_get($value, 'Decathlon_link'),
+                    'decathlon_id' => data_get($value, 'decathlon_id'),
+                    'digikala_source' => data_get($value, 'digikala_dkp'),
+                    'torob_source' => urldecode(data_get($value, 'torob_link')),
+                    'torob_id' => ! empty($value) ? data_get(explode('/', urldecode(data_get($value, 'torob_link'))), 4) : null,
+                    'elele_source' => data_get($value, 'Elele_link'),
+                    'matilda_source' => data_get($value, 'matilda_source'),
+                    'sazkala_source' => data_get($value, 'sazkala_url'),
+                    'amazon_source' => ! empty($value) ? data_get(explode('/', data_get($value, 'amazon_source')), 4) : null,
+                    'promotion' => ! empty($value['Promotion']) ? 1 : 0,
+                    'updated_at' => now()->toDateTimeString(),
+                    'created_at' => now()->toDateTimeString(),
                 ];
 
                 Product::updateOrCreate(['own_id' => $ownId], $data);
