@@ -43,11 +43,7 @@ class ListenForScrapeResponseCommand extends Command
     {
         $product = Product::find($messageArray['product_id']);
 
-        if (data_get($messageArray, 'response.deleted') === true) {
-            $this->unavailableAllVariationsAndLog($product, $messageArray);
-        }
-
-        if (data_get($messageArray, 'response.invalid_currency') === true) {
+        if (data_get($messageArray, 'deleted') === true || data_get($messageArray, 'invalid_currency') === true) {
             $this->unavailableAllVariationsAndLog($product, $messageArray);
         }
 
@@ -57,7 +53,7 @@ class ListenForScrapeResponseCommand extends Command
     {
         $product = Product::find($messageArray['product_id']);
 
-        if (data_get($messageArray, 'response.error.message') === 'offers is not iterable') {
+        if (data_get($messageArray, 'error.message') === 'offers is not iterable') {
             $this->unavailableAllVariationsAndLog($product, $messageArray);
         }
     }
@@ -95,7 +91,8 @@ class ListenForScrapeResponseCommand extends Command
             } else {
                 TorobServiceFacade::updateProductAndSync($product, $bulk);
             }
-        } elseif (data_get($messageArray, 'blocked') === true) {
+        }
+        elseif (data_get($messageArray, 'blocked') === true) {
             // An anti-bot block (Cloudflare 403 / challenge) is not a data
             // failure: the product is already re-queued by the scraper with
             // exponential backoff. Only the sync status changes here — stock,
@@ -114,13 +111,17 @@ class ListenForScrapeResponseCommand extends Command
             $this->warn('product '.data_get($messageArray, 'product_id').' rate limited ('
                 .data_get($messageArray, 'block_reason', 'unknown').'), left untouched');
 
-        } elseif (data_get($messageArray, 'success') === false && array_key_exists('source', $messageArray)) {
-            if (data_get($messageArray, 'blocked') === false) {
+        }
+        elseif (data_get($messageArray, 'success') === false && array_key_exists('source', $messageArray)) {
+
+            if (data_get($messageArray, 'blocked') === true) {
                 $product->setSyncStatus(SyncStatusEnum::FAILED_DATA_FETCH);
             }
-
-            if (data_get($messageArray, 'deleted') === true) {
+            else if (data_get($messageArray, 'deleted') === true) {
                 $product->setSyncStatus(SyncStatusEnum::PRODUCT_GOT_DELETED);
+            }
+            else if (data_get($messageArray, 'invalid_currency') === true) {
+                $product->setSyncStatus(SyncStatusEnum::INVALID_CURRENCY);
             }
 
             if ($messageArray['source'] === 'Trendyol') {
@@ -129,7 +130,8 @@ class ListenForScrapeResponseCommand extends Command
                 $this->processDecathlonError($messageArray);
             }
 
-        } elseif (data_get($messageArray, 'success') === true && array_key_exists('source', $messageArray)) {
+        }
+        elseif (data_get($messageArray, 'success') === true && array_key_exists('source', $messageArray)) {
             $product->setSyncStatus(SyncStatusEnum::SUCCESSFUL_DATA_FETCH);
 
             if ($messageArray['source'] === 'Decathlon') {
@@ -138,7 +140,8 @@ class ListenForScrapeResponseCommand extends Command
                 app(SeedVariationsForTrendyolAction::class)->execute($messageArray, $messageArray['bulk'] ?? false);
             }
 
-        } else {
+        }
+        else {
             $product?->setSyncStatus(SyncStatusEnum::FAILED_DATA_FETCH);
             $this->error('unknown message structure scrape command message:'.json_encode($message));
         }
@@ -178,7 +181,7 @@ class ListenForScrapeResponseCommand extends Command
                 'stock' => 0,
             ]);
 
-            $queue = data_get($messageArray, 'response.bulk') ? 'bulk-sync-products' : 'sync-products';
+            $queue = data_get($messageArray, 'bulk') ? 'bulk-sync-products' : 'sync-products';
 
             SyncZitaziJob::dispatch($variation, $updateData)->onQueue($queue);
         }
