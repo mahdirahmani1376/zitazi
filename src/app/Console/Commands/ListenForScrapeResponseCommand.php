@@ -47,6 +47,10 @@ class ListenForScrapeResponseCommand extends Command
             $this->unavailableAllVariationsAndLog($product, $messageArray);
         }
 
+        if (data_get($messageArray, 'response.invalid_currency') === true) {
+            $this->unavailableAllVariationsAndLog($product, $messageArray);
+        }
+
     }
 
     private function processDecathlonError($messageArray): void
