@@ -120,6 +120,14 @@ class ProductSeeder extends Seeder
 
         foreach ($data as $key => $value) {
             try {
+                $minPrice = null;
+                if (
+                    ! empty($value['min_price'])
+                    && is_numeric($value['min_price'])
+                ) {
+                    $minPrice = (int) $value['min_price'];
+                }
+
                 $ownId = data_get($value, 'Woocomerce-ID');
                 if (empty($ownId)) {
                     Log::error('no own id for selected row', [
@@ -142,9 +150,7 @@ class ProductSeeder extends Seeder
                     'owner' => data_get($value, 'Owner'),
                     'product_name' => data_get($value, 'Name'),
                     'base_source' => Product::SATRE,
-
                     'min_price' => $minPrice,
-                    'trendyol_source' => data_get($value, 'Trendyol-link'),
                     'decathlon_url' => data_get($value, 'Decathlon_link'),
                     'decathlon_id' => data_get($value, 'decathlon_id'),
                     'digikala_source' => data_get($value, 'digikala_dkp'),
